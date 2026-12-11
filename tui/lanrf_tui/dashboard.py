@@ -836,6 +836,10 @@ class Tui:
             self.state["selected"] = min(
                 int(self.state.get("selected") or 0), max(0, len(targets) - 1)
             )
+            # The scan that produced this snapshot is done. Without this the
+            # footer keeps showing SCANNING and the periodic rescan below never
+            # fires again (the flag was only cleared on error/action-done).
+            self.state["busy"] = ""
             self.state["status_line"] = ""
             self.state["error"] = ""
             self.state["last_scan"] = time.time()

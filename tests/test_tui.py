@@ -228,6 +228,17 @@ class PlatformWiringTests(unittest.TestCase):
         self.assertIn("daemon", info)
         self.assertIn("age", info)
 
+    def test_publish_clears_the_busy_flag(self):
+        """Publishing a snapshot ends the scan: SCANNING must not stick.
+
+        Regression: the flag was only cleared on error/action-done, so the
+        dashboard scanned once at startup and then never refreshed again.
+        """
+        t = tui.Tui()
+        t.state["busy"] = "SCANNING"
+        t._publish({"targets": [], "summary": {"total": 0, "ok": 0, "bad": 0}})
+        self.assertEqual(t.state["busy"], "")
+
 
 if __name__ == "__main__":
     unittest.main()
