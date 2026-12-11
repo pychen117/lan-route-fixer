@@ -24,7 +24,7 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed ^
     --name lan-route-fixer-gui ^
     --icon "%ROOT%\windows\lanrf.ico" ^
     --add-data "%ROOT%\windows\lanrf.ico;." ^
-    --paths "%ROOT%\src\usr\lib\lan-route-fixer" ^
+    --paths "%ROOT%\core" --paths "%ROOT%\tui" --paths "%ROOT%\windows" ^
     --distpath "%ROOT%\dist\windows" ^
     --workpath "%ROOT%\build\windows" ^
     --specpath "%ROOT%\build\windows" ^

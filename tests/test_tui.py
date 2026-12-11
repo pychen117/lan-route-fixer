@@ -1,6 +1,6 @@
 """Tests for the terminal dashboard.
 
-The renderer is deliberately pure: :func:`lanrf.tui.build_view` turns a snapshot
+The renderer is deliberately pure: :func:`lanrf_tui.dashboard.build_view` turns a snapshot
 into a canvas without touching a real terminal, so these tests can assert
 geometry, content and colour handling on any platform -- including Windows,
 where the interactive loop cannot run at all.  No test writes a file.
@@ -14,7 +14,7 @@ try:  # ``python -B tests/test_tui.py``: tests/ is on sys.path
 except ImportError:  # ``python -m unittest tests.test_tui``
     from tests.support import REPO_ROOT  # noqa: F401
 
-from lanrf import tui
+from lanrf_tui import dashboard as tui
 
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 

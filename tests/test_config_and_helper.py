@@ -12,7 +12,8 @@ try:
 except ImportError:  # pragma: no cover - direct invocation
     from support import FakeBackend, make_config
 
-from lanrf import helper, model
+from lanrf import model
+from lanrf_linux import helper
 from lanrf.backends import set_backend
 from lanrf.config import (
     DEFAULT_CONFIG,
@@ -230,7 +231,7 @@ class DaemonPreferredFixTests(unittest.TestCase):
         return code
 
     def test_daemon_short_circuits_pkexec_when_it_confirms_the_routes(self):
-        from lanrf import privileged
+        from lanrf_linux import privileged
         from lanrf.config import write_state
 
         write_state(
@@ -250,7 +251,7 @@ class DaemonPreferredFixTests(unittest.TestCase):
         self.assertEqual(outcome["return_code"], 0)
 
     def test_falls_back_to_pkexec_for_targets_the_daemon_cannot_handle(self):
-        from lanrf import privileged
+        from lanrf_linux import privileged
 
         with unittest.mock.patch.object(
             privileged, "_daemon_repair", return_value=([], list(self.items), {"changed": 0})
@@ -264,7 +265,7 @@ class DaemonPreferredFixTests(unittest.TestCase):
         self.assertEqual(command[0], privileged.PKEXEC_PATH)
 
     def test_daemon_is_not_consulted_when_asked_to_go_direct(self):
-        from lanrf import privileged
+        from lanrf_linux import privileged
 
         with unittest.mock.patch.object(privileged, "_daemon_repair") as daemon_call, \
                 unittest.mock.patch.object(privileged.subprocess, "run") as spawn:
@@ -275,7 +276,7 @@ class DaemonPreferredFixTests(unittest.TestCase):
         self.assertEqual(outcome["method"], "pkexec")
 
     def test_missing_daemon_reports_every_item_as_remaining(self):
-        from lanrf import privileged
+        from lanrf_linux import privileged
 
         with unittest.mock.patch.object(
             privileged, "_daemon_repair", return_value=([], list(self.items), None)

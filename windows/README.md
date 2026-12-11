@@ -1,17 +1,21 @@
 # Windows 工具与构建
 
-这个目录与仓库根的 `debian/` 平行：`debian/` 管 Linux 打包，`windows/` 管
-Windows 的构建、exe 与独立工具。Python 后端本身在 `src/usr/lib/lan-route-fixer/lanrf/`
-里（`winapi.py` + `windows.py`），两个平台共用同一套 `reconcile` 决策层。
+Windows 专属的一切都在这个目录里：`lanrf_win\`（IP Helper API 后端与 ctypes
+绑定）、`lanrf_gui\`（tkinter 界面）、exe 打包入口与独立 PowerShell 工具。
+平台中立的决策层（`reconcile` 等）在仓库根的 `core\lanrf\`，两个平台共用；
+Linux 专属代码在 `linux\`，两边互不引用。
 
 | 文件 | 用途 |
 | --- | --- |
 | `fix-lan.cmd` | **一键入口**：双击即可（自动请求管理员权限），跑完自动显示状态。也接受 `status` / `apply` / `remove` / `watch` / `install` / `uninstall` 参数 |
 | `pin-lan.ps1` | 独立可用的 PowerShell 工具：读 `~/.ssh/config`，给局域网主机加 `/32` 主机路由，让它们不再被 aTrust / EasyConnect 的隧道抢走 |
+| `lanrf_win\backend.py` | Windows 网络后端：单路由表、`/32` 主机路由、网卡分类 |
+| `lanrf_win\winapi.py` | IP Helper API 的 ctypes 绑定与结构体 |
+| `lanrf_win\taskmod.py` | 登录计划任务 `LanRouteFixer` 的注册与移除（以最高权限运行 `run --interval 10`） |
+| `lanrf_win\services.py` | 向中立引擎注册 Windows 平台能力（路径、提权修复、doctor/看门狗） |
+| `lanrf_gui\gui.py` | tkinter 写的深色仪表盘：目标卡片、路由完整性雷达、事件流、FIX / IMPORT / DIAGNOSE / WATCHDOG |
 | `entry.py` | PyInstaller 打包入口，把整个 CLI 冻成单文件 `lan-route-fixer.exe` |
 | `gui_entry.py` | GUI 的 PyInstaller 入口：不带参数开界面，`--task-install` 装计划任务，其余参数原样交给 CLI |
-| `gui.py` | tkinter 写的深色仪表盘：目标卡片、路由完整性雷达、事件流、FIX / IMPORT / DIAGNOSE / WATCHDOG |
-| `taskmod.py` | 登录计划任务 `LanRouteFixer` 的注册与移除（以最高权限运行 `run --interval 10`） |
 | `lanrf.ico` | 界面窗口与两个 exe 的图标 |
 | `build-exe.cmd` | 双击构建命令行 exe（需要 Python 3.10+，按需安装 PyInstaller），产物在 `dist\windows\` |
 | `build-gui.cmd` | 双击构建 GUI exe，产物在 `dist\windows\lan-route-fixer-gui.exe` |
@@ -140,13 +144,13 @@ SSH 目标卡片（`SECURED` / `CAPTURED` / `NO LINK`），右上是路由完整
 python -m PyInstaller --noconfirm --clean --onefile --windowed `
     --name lan-route-fixer-gui `
     --icon windows\lanrf.ico --add-data "windows\lanrf.ico;." `
-    --paths src\usr\lib\lan-route-fixer `
+    --paths core --paths tui --paths windows `
     --distpath dist\windows --workpath build\windows --specpath build\windows `
     windows\gui_entry.py
 ```
 
 窗口程序没有控制台，所以 `--version` 之类的输出只会进日志文件/空设备；
-需要看输出时直接用命令行 exe 或 `python -B src\usr\bin\lan-route-fixer`。
+需要看输出时直接用命令行 exe 或 `python -B linux\usr\bin\lan-route-fixer`。
 
 ## 它怎么判断“物理网卡”
 
@@ -164,17 +168,18 @@ Wintun / WireGuard / VPN / Loopback / Hyper-V / vEthernet 等），
 `pin-lan.ps1` 是给“只想马上把 SSH 修好”的场景准备的，零依赖、单文件、不读
 本项目的配置。
 
-项目本身也已经支持 Windows（同一个 `NetworkBackend` 协议 + `reconcile` 决策层）：
+项目本身也已经支持 Windows（同一个 `NetworkBackend` 协议 + `reconcile` 决策层，
+Windows 后端就在本目录的 `lanrf_win\` 里）：
 
 ```powershell
 # 从 SSH 配置导入局域网主机（只读预演）
-python -B src\usr\bin\lan-route-fixer import-ssh --dry-run
+python -B linux\usr\bin\lan-route-fixer import-ssh --dry-run
 
 # 查看每台主机的路由状态（不需要管理员）
-python -B src\usr\bin\lan-route-fixer status
+python -B linux\usr\bin\lan-route-fixer status
 
 # 管理员 PowerShell 里执行真正的修复
-python -B src\usr\bin\lan-route-fixer fix
+python -B linux\usr\bin\lan-route-fixer fix
 ```
 
 两者写的是同一类东西（`/32`、下一跳 `0.0.0.0`、metric 0），但互相独立：

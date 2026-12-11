@@ -359,7 +359,8 @@ class DiscoveryCacheTests(unittest.TestCase):
         """`scan` is what feeds the cache that cleanup later consults."""
         from unittest import mock
 
-        from lanrf import discovery, cleanup
+        from lanrf import cleanup
+        from lanrf_linux import discovery
 
         neighbour_output = (
             "192.168.4.19 dev wlp0s20f3 lladdr aa:bb:cc:dd:ee:ff REACHABLE\n"
@@ -369,9 +370,9 @@ class DiscoveryCacheTests(unittest.TestCase):
         # tests (a CI container has no wlp0s20f3 in /sys/class/net).
         with mock.patch.object(cleanup, "DISCOVERY_CACHE_PATH", self.path), \
                 mock.patch.object(discovery, "run_ip_ok", return_value=neighbour_output), \
-                mock.patch("lanrf.linux.get_link_info",
+                mock.patch("lanrf_linux.backend.get_link_info",
                            return_value={"wlp0s20f3": {"kind": "ether"}}), \
-                mock.patch("lanrf.linux.is_usable_interface", return_value=True):
+                mock.patch("lanrf_linux.backend.is_usable_interface", return_value=True):
             found = discovery.detect_targets(resolve_names=False)
         self.assertEqual([target["address"] for target in found], ["192.168.4.19"])
         self.assertIn("192.168.4.19", read_discovery_cache(self.path))
@@ -380,9 +381,9 @@ class DiscoveryCacheTests(unittest.TestCase):
         self.path.unlink()
         with mock.patch.object(cleanup, "DISCOVERY_CACHE_PATH", self.path), \
                 mock.patch.object(discovery, "run_ip_ok", return_value=neighbour_output), \
-                mock.patch("lanrf.linux.get_link_info",
+                mock.patch("lanrf_linux.backend.get_link_info",
                            return_value={"wlp0s20f3": {"kind": "ether"}}), \
-                mock.patch("lanrf.linux.is_usable_interface", return_value=True):
+                mock.patch("lanrf_linux.backend.is_usable_interface", return_value=True):
             discovery.detect_targets(resolve_names=False, record=False)
         self.assertFalse(self.path.exists())
 

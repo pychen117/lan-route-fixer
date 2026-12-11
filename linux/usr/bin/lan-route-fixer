@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""lan-route-fixer entry point (Linux): dispatch to the CLI, the TUI or the GUI.
+
+A leading option (``--config PATH``) does not force the GUI: the first
+non-option token decides, so ``lan-route-fixer --config x.json check`` behaves
+the way users expect. The decision itself lives in :mod:`lanrf.dispatch` so it
+can be unit tested without importing GTK.
+
+Which package gets which job after the split:
+
+* CLI        -> ``lanrf.cli``          (core/, platform neutral)
+* TUI        -> ``lanrf_tui``          (tui/, platform neutral)
+* GUI        -> ``lanrf_gui``          (linux/, GTK4 window)
+* platform   -> ``lanrf_linux``        (linux/, registered by lanrf.platform)
+"""
+
+import os
+import sys
+from pathlib import Path
+
+
+def _lib_dirs():
+    """Directories holding the lanrf packages, in sys.path order.
+
+    An installed system puts everything in one directory
+    (``/usr/lib/lan-route-fixer``). A source checkout spreads the packages
+    over the platform trees (``core/``, ``tui/``, ``linux/usr/lib/...`` and,
+    so the same launcher also works on Windows, ``windows/``), and
+    ``LAN_ROUTE_FIXER_LIB`` may carry either one installed-style directory or
+    an ``os.pathsep``-separated list for tests and tools.
+    """
+    env = os.environ.get("LAN_ROUTE_FIXER_LIB")
+    if env:
+        return [Path(part) for part in env.split(os.pathsep) if part]
+    try:
+        root = Path(__file__).resolve().parents[2]
+    except (NameError, OSError):  # pragma: no cover - embedded interpreters
+        root = None
+    if root is not None and (root / "core" / "lanrf").is_dir():
+        # Source checkout: only the trees of *this* platform, so the two
+        # differently-implemented ``lanrf_gui`` packages never collide.
+        if sys.platform.startswith("win"):
+            platform_dirs = [root / "windows"]
+        else:
+            platform_dirs = [root / "linux" / "usr" / "lib" / "lan-route-fixer"]
+        return [root / "core", root / "tui"] + platform_dirs
+    return [Path("/usr/lib/lan-route-fixer")]
+
+
+for _dir in _lib_dirs():
+    if str(_dir) not in sys.path:
+        sys.path.insert(0, str(_dir))
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+
+    from lanrf import dispatch
+
+    if argv and argv[0] == "--version":
+        from lanrf import __version__
+
+        print(f"lan-route-fixer {__version__}")
+        return 0
+
+    if dispatch.wants_cli(argv):
+        from lanrf.cli import cli_main
+
+        return cli_main(argv)
+
+    # A bare ``lan-route-fixer`` in a terminal opens the TUI; the desktop
+    # launcher has no controlling terminal, so it still gets the GTK window.
+    if not argv:
+        force_gui = os.environ.get("LAN_ROUTE_FIXER_GUI") == "1"
+        no_tui = os.environ.get("LAN_ROUTE_FIXER_NO_TUI") == "1"
+        if not force_gui and not no_tui and sys.stdin.isatty() and sys.stdout.isatty():
+            from lanrf_tui import run
+
+            return run()
+
+    from lanrf_gui import main as gui_main
+
+    return gui_main()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

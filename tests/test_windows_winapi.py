@@ -20,12 +20,12 @@ try:  # ``python -B tests/test_windows_winapi.py``: tests/ is on sys.path
 except ImportError:  # ``python -m unittest tests.test_windows_winapi``
     from tests.support import FakeBackend, make_config
 
-from lanrf import model, winapi
+from lanrf import model
+from lanrf_win import services, winapi
 
-if sys.platform.startswith("win"):
-    from lanrf import privileged, windows
-else:  # the module imports fine on Linux; only the calls need Windows
-    from lanrf import privileged, windows  # noqa: F401
+# The Windows backend module imports fine on Linux (the ctypes layout uses
+# fixed-width types); only the calls that reach iphlpapi need Windows.
+from lanrf_win import backend as windows  # noqa: F401
 
 IS_WINDOWS = sys.platform.startswith("win")
 
@@ -195,7 +195,7 @@ class WindowsReadOnlyTests(unittest.TestCase):
 
 @unittest.skipUnless(IS_WINDOWS, "the Windows backend requires Windows")
 class WindowsBackendQueryTests(unittest.TestCase):
-    """Query semantics of :class:`lanrf.windows.WindowsBackend`."""
+    """Query semantics of :class:`lanrf_win.backend.WindowsBackend`."""
 
     @classmethod
     def setUpClass(cls):
@@ -426,12 +426,12 @@ class FixTargetsWindowsTests(unittest.TestCase):
     def test_unelevated_windows_fix_returns_helper_shaped_failure(self):
         backend = FakeBackend(privileged=False)
         config = make_config(routing_mode="main")
-        result = privileged._fix_targets_windows(
+        result = services.SERVICES.fix_targets(
             [{"address": "192.168.4.94", "interface": "wlp0s20f3"}],
             backend=backend,
             config=config,
         )
-        self.assertEqual(result["return_code"], privileged.EXIT_FAILED)
+        self.assertEqual(result["return_code"], 65)
         self.assertEqual(result["method"], "windows-direct")
         self.assertIn("elevated", result["stderr"])
         self.assertIn("PowerShell", result["stderr"])

@@ -44,8 +44,11 @@ fi
 unshare -Urn bash -s "$REPO_ROOT" "$PYTHON" "$TABLE" "$PREF" <<'INNER'
 set -u
 REPO_ROOT="$1"; PYTHON="$2"; TABLE="$3"; PREF="$4"
-LIB_DIR="$REPO_ROOT/src/usr/lib/lan-route-fixer"
-BIN="$REPO_ROOT/src/usr/bin/lan-route-fixer"
+CORE_DIR="$REPO_ROOT/core"
+LIB_DIR="$REPO_ROOT/linux/usr/lib/lan-route-fixer"
+BIN="$REPO_ROOT/linux/usr/bin/lan-route-fixer"
+# Package directories for the CLI entry and the python snippets below.
+PKGTREE="$REPO_ROOT/core:$REPO_ROOT/tui:$LIB_DIR"
 WORKDIR=$(mktemp -d)
 CONFIG="$WORKDIR/config.json"
 TARGET=192.168.4.19
@@ -71,14 +74,14 @@ ip addr add 192.168.4.238/24 dev lan0
 ip addr add 10.85.35.9/24 dev vpn0
 ip route add default via 10.85.35.1 dev vpn0
 
-export LAN_ROUTE_FIXER_LIB="$LIB_DIR"
+export LAN_ROUTE_FIXER_LIB="$PKGTREE"
 export LAN_ROUTE_FIXER_STATE="$WORKDIR/state.json"
 
 echo "== 0. topology, as the tool sees it =="
 echo "  $(ip -o addr show | awk '$2!="lo"{printf "%s=%s ", $2, $4}')"
 check "backend classifies lan0 (bridge) as a usable LAN exit" \
     "$PYTHON" -c "
-import sys; sys.path.insert(0, '$LIB_DIR')
+import sys; sys.path.extend(['$CORE_DIR', '$LIB_DIR'])
 from lanrf.backends import get_backend
 b = get_backend()
 assert b.is_usable('lan0'), 'lan0 rejected: kind=%r' % b.link_kind('lan0')

@@ -22,7 +22,7 @@ if errorlevel 1 (
 echo Building lan-route-fixer.exe ...
 python -m PyInstaller --noconfirm --clean --onefile ^
     --name lan-route-fixer ^
-    --paths "%ROOT%\src\usr\lib\lan-route-fixer" ^
+    --paths "%ROOT%\core" --paths "%ROOT%\tui" --paths "%ROOT%\windows" ^
     --distpath "%ROOT%\dist\windows" ^
     --workpath "%ROOT%\build\windows" ^
     --specpath "%ROOT%\build\windows" ^

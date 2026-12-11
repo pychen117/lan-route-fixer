@@ -17,7 +17,7 @@ try:
 except ImportError:  # pragma: no cover - direct invocation
     from support import FakeBackend, make_config
 
-from lanrf import netlink
+from lanrf_linux import netlink
 from lanrf.backends import set_backend
 from lanrf.config import Config, write_state
 from lanrf.daemon import (

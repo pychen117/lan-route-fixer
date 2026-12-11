@@ -11,8 +11,11 @@
 set -u
 
 REPO_ROOT=$(cd "$(dirname "$0")/.." && pwd)
-LIB_DIR="${LAN_ROUTE_FIXER_LIB:-$REPO_ROOT/src/usr/lib/lan-route-fixer}"
-BIN="${LAN_ROUTE_FIXER_BIN:-$REPO_ROOT/src/usr/bin/lan-route-fixer}"
+CORE_DIR="$REPO_ROOT/core"
+LIB_DIR="${LAN_ROUTE_FIXER_LIB:-$REPO_ROOT/linux/usr/lib/lan-route-fixer}"
+BIN="${LAN_ROUTE_FIXER_BIN:-$REPO_ROOT/linux/usr/bin/lan-route-fixer}"
+# Package directories for the CLI entry and the python snippets below.
+PKGTREE="$CORE_DIR:$REPO_ROOT/tui:$LIB_DIR"
 TABLE="${LAN_ROUTE_FIXER_TEST_TABLE:-193}"
 PREF=1200
 WORKDIR=$(mktemp -d /tmp/lanrf-verify-XXXXXX)
@@ -42,6 +45,7 @@ cleanup() {
     python3 - "$CONFIG" "$TABLE" "$PREF" <<'PY' 2>/dev/null || true
 import json
 import subprocess
+import os
 import sys
 
 try:
@@ -97,10 +101,11 @@ check() {
 }
 
 # Pick a host that actually sits on a local subnet, so the check is meaningful.
-TARGET=$(python3 - "$LIB_DIR" <<'PY'
+TARGET=$(python3 - "$PKGTREE" <<'PY'
+import os
 import sys
 
-sys.path.insert(0, sys.argv[1])
+sys.path.extend(sys.argv[1].split(os.pathsep))
 from lanrf.backends import get_backend
 
 backend = get_backend()
@@ -120,10 +125,11 @@ if [ -z "$TARGET" ]; then
     exit 2
 fi
 
-IFACE=$(python3 - "$LIB_DIR" "$TARGET" <<'PY'
+IFACE=$(python3 - "$PKGTREE" "$TARGET" <<'PY'
+import os
 import sys
 
-sys.path.insert(0, sys.argv[1])
+sys.path.extend(sys.argv[1].split(os.pathsep))
 from lanrf.backends import get_backend
 from lanrf.routing import choose_interface_for_target
 
@@ -149,7 +155,7 @@ cat > "$CONFIG" <<JSON
 }
 JSON
 
-export LAN_ROUTE_FIXER_LIB="$LIB_DIR"
+export LAN_ROUTE_FIXER_LIB="$PKGTREE"
 export LAN_ROUTE_FIXER_STATE="$WORKDIR/state.json"
 
 echo "== 1. baseline =="
@@ -195,12 +201,13 @@ check "stale policy rule was garbage collected" \
 echo
 
 echo "== 6. D-Bus control interface =="
-DBUS_STATE=$(python3 - "$LIB_DIR" <<'PY'
+DBUS_STATE=$(python3 - "$PKGTREE" <<'PY'
+import os
 import sys
 
-sys.path.insert(0, sys.argv[1])
+sys.path.extend(sys.argv[1].split(os.pathsep))
 try:
-    from lanrf import dbus as dbus_module
+    from lanrf_linux import dbus as dbus_module
 except ImportError as exception:  # pragma: no cover - packaging problem
     print(f"unavailable: {exception}")
     raise SystemExit(0)

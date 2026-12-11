@@ -14,7 +14,12 @@ import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "src/usr/lib/lan-route-fixer"))
+for _dir in (
+    REPO_ROOT / "core",
+    REPO_ROOT / "tui",
+    REPO_ROOT / "linux/usr/lib/lan-route-fixer",
+):
+    sys.path.insert(0, str(_dir))
 sys.path.insert(0, str(REPO_ROOT / "tests"))
 
 # Isolate config/state before lanrf resolves the paths at import time.
@@ -82,7 +87,7 @@ def main():
     )
     print("  config written to", os.environ["XDG_CONFIG_HOME"])
 
-    import app as app_module
+    from lanrf_gui import app as app_module
 
     Adw.init()
     application = app_module.LanRouteFixer()

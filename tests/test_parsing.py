@@ -7,7 +7,7 @@ try:  # works both as a package and with `discover -s tests`
 except ImportError:  # pragma: no cover - direct invocation
     import support  # noqa: F401
 from lanrf import model, targets
-from lanrf.linux import parse_route_dump, parse_route_entry, parse_rule_dump, parse_rule_entry
+from lanrf_linux.backend import parse_route_dump, parse_route_entry, parse_rule_dump, parse_rule_entry
 
 
 class DestinationTests(unittest.TestCase):

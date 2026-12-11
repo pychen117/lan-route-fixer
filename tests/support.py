@@ -11,9 +11,19 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-LIB_DIR = REPO_ROOT / "src/usr/lib/lan-route-fixer"
-if str(LIB_DIR) not in sys.path:
-    sys.path.insert(0, str(LIB_DIR))
+for _dir in (
+    REPO_ROOT / "core",
+    REPO_ROOT / "tui",
+    REPO_ROOT / "linux/usr/lib/lan-route-fixer",
+):
+    if str(_dir) not in sys.path:
+        sys.path.insert(0, str(_dir))
+# The Windows tree goes to the *end*: both platform trees define a
+# ``lanrf_gui`` package, and on a Linux host the Linux one must win. Tests
+# that want ``lanrf_win`` (import-safe everywhere) still find it there.
+_WINDOWS = REPO_ROOT / "windows"
+if str(_WINDOWS) not in sys.path:
+    sys.path.append(str(_WINDOWS))
 
 from lanrf import model  # noqa: E402
 from lanrf.backends import NetworkBackend  # noqa: E402
@@ -74,7 +84,7 @@ class FakeBackend(NetworkBackend):
             return False
         if interface == "lo":
             return False
-        from lanrf.linux import is_virtual_interface
+        from lanrf_linux.backend import is_virtual_interface
 
         return not is_virtual_interface(interface, details.get("kind", ""))
 

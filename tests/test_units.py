@@ -12,7 +12,7 @@ had to repair by hand after every VPN connect.
 import unittest
 from pathlib import Path
 
-UNITS = Path(__file__).resolve().parents[1] / "src/usr/lib/systemd/system"
+UNITS = Path(__file__).resolve().parents[1] / "linux/usr/lib/systemd/system"
 REQUIRED = ("CAP_NET_ADMIN", "CAP_NET_RAW", "CAP_DAC_READ_SEARCH")
 UNIT_NAMES = ("lan-route-fixer.service", "lan-route-fixer-daemon.service")
 

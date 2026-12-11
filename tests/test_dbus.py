@@ -16,7 +16,8 @@ try:
 except ImportError:  # pragma: no cover - direct invocation
     from support import FakeBackend, make_config
 
-from lanrf import dbus as dbus_module
+from lanrf_linux import daemon_glib
+from lanrf_linux import dbus as dbus_module
 from lanrf.config import Config
 from lanrf.daemon import ReconcileDaemon
 
@@ -126,19 +127,17 @@ class GlibModeTests(unittest.TestCase):
         daemon = ReconcileDaemon(backend=backend, config_paths=[])
         calls = []
         daemon.run = lambda: calls.append("run") or 0
-        self.assertEqual(daemon.run_glib(), 0)
+        self.assertEqual(daemon_glib.run_glib(daemon), 0)
         self.assertEqual(calls, ["run"])
         self.assertIsNone(daemon._service)
 
     def test_event_classification_still_feeds_the_glib_timer(self):
-        from lanrf import netlink
-
         daemon = ReconcileDaemon(backend=FakeBackend(), config_paths=[])
         daemon._glib = mock.Mock()
         daemon._monitor = mock.Mock()
         daemon._monitor.wait.return_value = []
         # An empty read must not start a debounce timer.
-        self.assertTrue(daemon._on_monitor_ready(0, None))
+        self.assertTrue(daemon_glib._on_monitor_ready(daemon, 0, None))
         daemon._glib.timeout_add.assert_not_called()
 
 
@@ -155,7 +154,7 @@ class ClientTests(unittest.TestCase):
         self.assertIn("NoSuchService", client.last_error)
 
     def test_dummy_backend_reports_no_daemon(self):
-        from lanrf.privileged import _daemon_repair
+        from lanrf_linux.privileged import _daemon_repair
 
         items = [{"address": "10.0.0.1/32", "family": 4, "interface": "eth0", "table": "main"}]
         with mock.patch.object(dbus_module, "bus_available", return_value=False):

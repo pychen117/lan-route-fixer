@@ -7,8 +7,8 @@ Three modes, decided by the argument list:
 * anything else             -> behave exactly like the CLI (this is what the
   scheduled task runs: ``lan-route-fixer-gui.exe run --interval 10``)
 
-A windowed PyInstaller build has no console, so ``sys.stdout``/``stderr`` may be
-``None``; both are pointed at ``os.devnull`` before anything else runs.
+A windowed PyInstaller build has no console, so ``sys.stdout``/``stderr`` may
+be ``None``; both are pointed at ``os.devnull`` before anything else runs.
 """
 
 from __future__ import annotations
@@ -25,12 +25,16 @@ def _ensure_stdio():
 
 
 def _bootstrap_path():
-    """Make ``lanrf`` importable when running from a source checkout."""
+    """Make the platform-neutral and Windows packages importable from a
+    source checkout: ``core/`` (lanrf), ``tui/`` (lanrf_tui) and ``windows/``
+    (lanrf_win, lanrf_gui)."""
     if getattr(sys, "frozen", False):
         return
-    lib = Path(__file__).resolve().parent.parent / "src" / "usr" / "lib" / "lan-route-fixer"
-    if (lib / "lanrf").is_dir() and str(lib) not in sys.path:
-        sys.path.insert(0, str(lib))
+    root = Path(__file__).resolve().parents[1]
+    for relative in ("core", "tui", "windows"):
+        candidate = root / relative
+        if candidate.is_dir() and str(candidate) not in sys.path:
+            sys.path.insert(0, str(candidate))
 
 
 def _self_invocation():
@@ -44,9 +48,10 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     _ensure_stdio()
     _bootstrap_path()
+    import lanrf_win  # noqa: F401 - register the Windows platform services
 
     if argv and argv[0] in ("--task-install", "--task-uninstall"):
-        from taskmod import install_task, uninstall_task
+        from lanrf_win.taskmod import install_task, uninstall_task
 
         command, prefix = _self_invocation()
         try:
@@ -59,7 +64,7 @@ def main(argv=None):
         return 0 if proc.returncode == 0 else 1
 
     if argv and argv[0] == "--gui-probe":
-        from gui import probe_gui
+        from lanrf_gui import probe_gui
 
         return probe_gui()
 
@@ -70,11 +75,11 @@ def main(argv=None):
         return 0
 
     if not argv:
-        from gui import run_gui
+        from lanrf_gui import run_gui
 
         return run_gui()
 
-    from core import cli_main
+    from lanrf.cli import cli_main
 
     return cli_main(argv)
 

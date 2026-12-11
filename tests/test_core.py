@@ -6,7 +6,10 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/usr/lib/lan-route-fixer"))
+try:  # ``python -B tests/test_core.py``: tests/ is on sys.path
+    import support  # noqa: F401 - inserts the package directories
+except ImportError:  # ``python -m unittest tests.test_core``
+    from tests import support  # noqa: F401
 
 import core
 
