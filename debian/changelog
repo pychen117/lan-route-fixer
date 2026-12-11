@@ -1,3 +1,35 @@
+lan-route-fixer (2.5.1-1) unstable; urgency=medium
+
+  * Fix the source-checkout launcher: ``linux/usr/bin/lan-route-fixer``
+    resolved the repository root with ``parents[2]`` (the ``linux/`` tree),
+    so a bare ``python linux/usr/bin/lan-route-fixer`` silently fell back
+    to ``/usr/lib/lan-route-fixer`` and died with ModuleNotFoundError on
+    both platforms.  It now resolves ``parents[3]``.
+  * Fix the TUI platform wiring: the dashboard called ``watchdog_state()``,
+    ``fix_targets()``, ``describe_failure()`` and ``watchdog_help_lines()``
+    on the ``lanrf.platform`` module instead of ``platform.get()``, so a
+    real scan died with AttributeError.
+  * Fix TUI auto-refresh: ``_publish()`` never cleared the SCANNING busy
+    flag, so the footer stayed on SCANNING and the periodic rescan (which
+    skips while busy) never fired again -- the dashboard froze after its
+    first scan.  Pre-existing since 2.5.0.
+  * Implement ``scan`` on Windows: ``WindowsServices`` had no
+    ``discover_targets``, so the command crashed with AttributeError.  The
+    IP Helper net-table APIs return uninitialised rows on the Windows 11
+    build this was developed against -- the same failure mode ``winapi.py``
+    records for ``GetUnicastIpAddressTable`` -- so ``lanrf_win/discovery.py``
+    reads the ARP table from ``arp -a`` instead: byte-level parsing that the
+    console code page cannot corrupt, filtered to usable physical adapters,
+    deduplicated by address and recorded in the discovery cache exactly like
+    the Linux side.  Names stay the address (no mDNS resolver on Windows).
+  * Regression tests for all of the above: launcher bootstrap and platform
+    wiring (tests/test_dispatch.py), the TUI refresh flag (tests/test_tui.py)
+    and tests/test_windows_discovery.py for the ARP parser and target
+    builder (they run on every platform; the live ``arp -a`` probe is
+    read-only and guarded by ``sys.platform``).
+
+ -- pychen117 <pychen117@163.com>  Fri, 11 Dec 2026 13:46:46 +0800
+
 lan-route-fixer (2.5.0-1) unstable; urgency=medium
 
   * Add a full screen terminal dashboard: lanrf/tui.py (stdlib only, no

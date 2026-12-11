@@ -7,7 +7,9 @@ Regression: ``--config PATH check`` used to open the GUI, because the option's
 import importlib.machinery
 import importlib.util
 import os
+import sys
 import unittest
+from pathlib import Path
 
 try:  # ``python -B tests/test_dispatch.py``: tests/ is on sys.path
     from support import REPO_ROOT  # noqa: F401 - inserts the package directories
@@ -91,18 +93,25 @@ class LauncherBootstrapTests(unittest.TestCase):
             any((d / "lanrf_tui").is_dir() for d in dirs),
             "the shared TUI (tui/lanrf_tui) was not resolved",
         )
+        # The launcher resolves *this* platform's tree only, so the two
+        # differently-implemented platform packages never collide.
+        platform_package = (
+            "lanrf_win" if sys.platform.startswith("win") else "lanrf_linux"
+        )
         self.assertTrue(
-            any((d / "lanrf_linux").is_dir() for d in dirs),
-            "the Linux platform package was not resolved",
+            any((d / platform_package).is_dir() for d in dirs),
+            f"the {platform_package} platform package was not resolved",
         )
 
     def test_lib_dirs_honour_the_env_override(self):
         module = self._load_launcher()
         saved = os.environ.get("LAN_ROUTE_FIXER_LIB")
-        os.environ["LAN_ROUTE_FIXER_LIB"] = "/tmp/lanrf-a:/tmp/lanrf-b"
+        parts = ["/tmp/lanrf-a", "/tmp/lanrf-b"]
+        # os.pathsep, not a hard-coded ":" -- the separator is ";" on Windows.
+        os.environ["LAN_ROUTE_FIXER_LIB"] = os.pathsep.join(parts)
         try:
             self.assertEqual(
-                [str(d) for d in module._lib_dirs()], ["/tmp/lanrf-a", "/tmp/lanrf-b"]
+                [str(d) for d in module._lib_dirs()], [str(Path(p)) for p in parts]
             )
         finally:
             if saved is None:

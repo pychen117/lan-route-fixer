@@ -12,7 +12,8 @@ Linux 专属代码在 `linux\`，两边互不引用。
 | `lanrf_win\backend.py` | Windows 网络后端：单路由表、`/32` 主机路由、网卡分类 |
 | `lanrf_win\winapi.py` | IP Helper API 的 ctypes 绑定与结构体 |
 | `lanrf_win\taskmod.py` | 登录计划任务 `LanRouteFixer` 的注册与移除（以最高权限运行 `run --interval 10`） |
-| `lanrf_win\services.py` | 向中立引擎注册 Windows 平台能力（路径、提权修复、doctor/看门狗） |
+| `lanrf_win\services.py` | 向中立引擎注册 Windows 平台能力（路径、提权修复、doctor/看门狗、scan） |
+| `lanrf_win\discovery.py` | `scan` 命令：读 ARP 表（`arp -a`）发现局域网设备；IP Helper 的 net-table API 在部分 Win11 构建上返回脏数据，故走命令行 |
 | `lanrf_gui\gui.py` | tkinter 写的深色仪表盘：目标卡片、路由完整性雷达、事件流、FIX / IMPORT / DIAGNOSE / WATCHDOG |
 | `entry.py` | PyInstaller 打包入口，把整个 CLI 冻成单文件 `lan-route-fixer.exe` |
 | `gui_entry.py` | GUI 的 PyInstaller 入口：不带参数开界面，`--task-install` 装计划任务，其余参数原样交给 CLI |

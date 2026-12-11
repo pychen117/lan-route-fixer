@@ -148,6 +148,19 @@ class WindowsServices:
             return f"{message}：{stderr}"
         return message
 
+    # -- discovery ---------------------------------------------------------------
+
+    def discover_targets(self, resolve_names=True):
+        """LAN neighbours from the ARP table; *resolve_names* is a no-op here.
+
+        Windows has no Avahi/mDNS resolver wired up, so discovered targets
+        keep the address as their name.  :mod:`.discovery` explains why the
+        table is read from ``arp -a`` instead of the IP Helper APIs.
+        """
+        from .discovery import detect_targets
+
+        return detect_targets(resolve_names=resolve_names)
+
     # -- diagnostics -----------------------------------------------------------
 
     def helper_status(self):
