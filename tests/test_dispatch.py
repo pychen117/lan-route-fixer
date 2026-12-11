@@ -4,7 +4,15 @@ Regression: ``--config PATH check`` used to open the GUI, because the option's
 *value* was tested as if it were a command name.
 """
 
+import importlib.machinery
+import importlib.util
+import os
 import unittest
+
+try:  # ``python -B tests/test_dispatch.py``: tests/ is on sys.path
+    from support import REPO_ROOT  # noqa: F401 - inserts the package directories
+except ImportError:  # ``python -m unittest tests.test_dispatch``
+    from tests.support import REPO_ROOT  # noqa: F401
 
 from lanrf import dispatch
 
@@ -47,6 +55,60 @@ class DispatchTests(unittest.TestCase):
     def test_flags_after_the_command_still_work(self):
         self.assertTrue(dispatch.wants_cli(["daemon", "--interval", "5", "--dbus"]))
         self.assertTrue(dispatch.wants_cli(["check", "--json"]))
+
+
+class LauncherBootstrapTests(unittest.TestCase):
+    """The source-checkout launcher must find the split package trees.
+
+    Regression: the launcher resolved the repository root one directory too
+    shallow, so a source checkout silently fell back to an installed
+    ``/usr/lib/lan-route-fixer`` -- and ``lanrf_tui`` was not importable from
+    there. The engine, the shared TUI and the platform package must all be
+    reachable from what the launcher puts on ``sys.path``.
+    """
+
+    LAUNCHER = REPO_ROOT / "linux" / "usr" / "bin" / "lan-route-fixer"
+
+    def _load_launcher(self):
+        loader = importlib.machinery.SourceFileLoader(
+            "lanrf_launcher", str(self.LAUNCHER)
+        )
+        spec = importlib.util.spec_from_loader("lanrf_launcher", loader)
+        module = importlib.util.module_from_spec(spec)
+        loader.exec_module(module)  # runs the sys.path setup, not main()
+        return module
+
+    def test_lib_dirs_resolve_the_source_trees(self):
+        dirs = self._load_launcher()._lib_dirs()
+        self.assertTrue(dirs, "no package directories resolved")
+        for directory in dirs:
+            self.assertTrue(directory.is_dir(), f"missing: {directory}")
+        self.assertTrue(
+            any((d / "lanrf" / "__init__.py").is_file() for d in dirs),
+            "the neutral engine (core/lanrf) was not resolved",
+        )
+        self.assertTrue(
+            any((d / "lanrf_tui").is_dir() for d in dirs),
+            "the shared TUI (tui/lanrf_tui) was not resolved",
+        )
+        self.assertTrue(
+            any((d / "lanrf_linux").is_dir() for d in dirs),
+            "the Linux platform package was not resolved",
+        )
+
+    def test_lib_dirs_honour_the_env_override(self):
+        module = self._load_launcher()
+        saved = os.environ.get("LAN_ROUTE_FIXER_LIB")
+        os.environ["LAN_ROUTE_FIXER_LIB"] = "/tmp/lanrf-a:/tmp/lanrf-b"
+        try:
+            self.assertEqual(
+                [str(d) for d in module._lib_dirs()], ["/tmp/lanrf-a", "/tmp/lanrf-b"]
+            )
+        finally:
+            if saved is None:
+                os.environ.pop("LAN_ROUTE_FIXER_LIB", None)
+            else:
+                os.environ["LAN_ROUTE_FIXER_LIB"] = saved
 
 
 if __name__ == "__main__":

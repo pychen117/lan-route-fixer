@@ -314,7 +314,7 @@ def _watchdog_state():
     Which service actually runs the repair (a systemd unit, a logon task) is
     platform data: the registered platform services answer for it.
     """
-    info = dict(platform.watchdog_state())
+    info = dict(platform.get().watchdog_state())
     info.setdefault("age", None)
     try:
         state = config_module.read_state()
@@ -887,12 +887,12 @@ class Tui:
             return
 
         def work():
-            outcome = platform.fix_targets(targets, config=config)
+            outcome = platform.get().fix_targets(targets, config=config)
             code = outcome.get("return_code", 1)
             if code == 0:
                 self.results.put(("log", ("ok", "修复请求已执行；重新扫描中")))
             else:
-                reason = platform.describe_failure(code, outcome.get("stderr", ""))
+                reason = platform.get().describe_failure(code, outcome.get("stderr", ""))
                 self.results.put(("log", ("fail", reason)))
 
         self._long_action("FIXING", work)
@@ -954,7 +954,7 @@ class Tui:
             f"开机启用     {status.get('enabled', 'unknown')}",
             f"状态文件     {'{:.0f} 秒前'.format(age) if isinstance(age, (int, float)) else '不存在'}",
         ]
-        lines.extend(platform.watchdog_help_lines())
+        lines.extend(platform.get().watchdog_help_lines())
         self.results.put(
             (
                 "overlay",

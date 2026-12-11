@@ -212,5 +212,22 @@ class SnapshotMergeTests(unittest.TestCase):
         self.assertEqual(merged[0]["state"], "disabled")
 
 
+class PlatformWiringTests(unittest.TestCase):
+    """The dashboard must reach platform hooks through the services registry.
+
+    Regression: ``_watchdog_state`` called ``platform.watchdog_state()`` on the
+    :mod:`lanrf.platform` module itself instead of ``platform.get()...``, so a
+    real scan died with ``module 'lanrf.platform' has no attribute ...``. The
+    pure-renderer tests never touch that wiring, which is why only a real run
+    caught it.
+    """
+
+    def test_watchdog_state_resolves_through_platform_services(self):
+        info = tui._watchdog_state()
+        self.assertIsInstance(info, dict)
+        self.assertIn("daemon", info)
+        self.assertIn("age", info)
+
+
 if __name__ == "__main__":
     unittest.main()

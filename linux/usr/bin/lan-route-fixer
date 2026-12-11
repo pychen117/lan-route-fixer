@@ -32,8 +32,13 @@ def _lib_dirs():
     env = os.environ.get("LAN_ROUTE_FIXER_LIB")
     if env:
         return [Path(part) for part in env.split(os.pathsep) if part]
+    # Source checkout: <root>/linux/usr/bin/lan-route-fixer, so the repository
+    # root is three levels up from the script's own directory. An installed
+    # script (/usr/bin/lan-route-fixer) has no such root and takes the single
+    # installed directory instead.
     try:
-        root = Path(__file__).resolve().parents[2]
+        here = Path(__file__).resolve()
+        root = here.parents[3] if len(here.parents) > 3 else None
     except (NameError, OSError):  # pragma: no cover - embedded interpreters
         root = None
     if root is not None and (root / "core" / "lanrf").is_dir():
